@@ -15,7 +15,8 @@
 	url = https://github.com/yasm/yasm
 [submodule "verilator"]
 	path = verilator
-	url = https://github.com/sehugg/verilator
+	url = https://github.com/ttcodebot/verilator.git
+	branch = v4.228-playground
 [submodule "zmac"]
 	path = zmac
 	url = https://github.com/sehugg/zmac.git
