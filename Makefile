@@ -180,11 +180,18 @@ verilator.libs:
 	cd verilator && autoconf && ./configure && make -j 4
 
 verilator.update:
-	cd $(BUILDDIR)/verilator/src && emmake make -j 4 ../bin/verilator_bin EMCC_CFLAGS="$(EMCC_FLAGS) -s EXPORT_NAME=verilator_bin -s INITIAL_MEMORY=67108864 -s ALLOW_MEMORY_GROWTH=1"
+	# Verilator 5.x uses heavy template instantiations; the default 64KB stack overflows
+	# while formatting std::bitset<706> via num_put. Bump to 2MB.
+	cd $(BUILDDIR)/verilator/src && emmake make -j 4 ../bin/verilator_bin EMCC_CFLAGS="$(EMCC_FLAGS) -s EXPORT_NAME=verilator_bin -s INITIAL_MEMORY=67108864 -s ALLOW_MEMORY_GROWTH=1 -s STACK_SIZE=2097152"
+	# At runtime, Verilator 5.x looks up include/verilated_std{.sv,_waiver.vlt} relative
+	# to its install prefix (--prefix=/share -> /share/share/verilator/include). The
+	# vga-playground harness must mount these files into the wasm FS before callMain.
 
 verilator.prepare: copy.verilator
-	cd $(BUILDDIR)/verilator && autoconf && emconfigure ./configure --prefix=/share
+	# Path B (Verilator 5.x): apply patches to make verilator_bin compile under emcc
+	cd $(BUILDDIR)/verilator && for p in $(CURDIR)/verilator-patches/*.patch; do [ -f "$$p" ] && patch -p1 < "$$p"; done
 	cp /usr/include/FlexLexer.h $(BUILDDIR)/verilator/include
+	cd $(BUILDDIR)/verilator && autoconf && emconfigure ./configure --prefix=/share
 	#sed -i 's/-lstdc++/#-lstdc++/g' $(BUILDDIR)/verilator/src/Makefile_obj
 
 verilator: verilator.libs verilator.prepare verilator.update $(BUILDDIR)/verilator/bin/verilator_bin.wasm

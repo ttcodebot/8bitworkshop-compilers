@@ -1,0 +1,14 @@
+diff --git a/include/verilatedos.h b/include/verilatedos.h
+index e43bd48..294199c 100644
+--- a/include/verilatedos.h
++++ b/include/verilatedos.h
+@@ -600,6 +600,9 @@ static inline double VL_ROUND(double n) {
+ # define VL_CPU_RELAX() asm volatile("lr 0,0" ::: "memory")
+ #elif defined(__sparc__)
+ # define VL_CPU_RELAX() asm volatile("rd %%ccr, %%g0" ::: "memory")
++#elif defined(__wasm__) || defined(__EMSCRIPTEN__)
++// WebAssembly has no equivalent yield/pause instruction; treat as no-op
++# define VL_CPU_RELAX()
+ #elif defined(VL_IGNORE_UNKNOWN_ARCH)
+ # define VL_CPU_RELAX()
+ #else
